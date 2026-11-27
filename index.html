@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #eef1f8; color: #20243a; font-family: system-ui, sans-serif; }
+    main { width: min(100%, 390px); background: white; border-radius: 24px; padding: 26px; box-shadow: 0 18px 60px #2734551c; }
+    h1 { font-size: 1.2rem; margin: 0; }
+    .subtitle { color: #828ba0; font-size: .85rem; margin: 5px 0 24px; }
+    .display { background: #f5f7fc; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    label { display: block; color: #7b8498; font-size: .75rem; font-weight: 600; margin-bottom: 8px; }
+    input { width: 100%; border: 0; outline: 0; background: transparent; color: #20243a; text-align: right; font: 500 1.8rem system-ui, sans-serif; }
+    input::placeholder { color: #aeb6c7; }
+    #message { min-height: 1.3em; margin: 8px 0 0; text-align: right; color: #d34c5b; font-size: .8rem; }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    button { border: 0; border-radius: 12px; min-height: 57px; background: #f1f3f9; color: #30384e; cursor: pointer; font: 600 1.1rem system-ui, sans-serif; }
+    button:hover { filter: brightness(.96); }
+    button:focus-visible, input:focus-visible { outline: 3px solid #91a2ff; outline-offset: 2px; }
+    .operator { color: #5969d9; background: #e9edff; }
+    .clear { color: #d34c5b; background: #fff0f1; }
+    .equals { background: #5969d9; color: white; }
+    .hint { color: #939bad; text-align: center; font-size: .75rem; margin: 19px 0 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Calculator</h1>
+    <p class="subtitle">A little help with the numbers.</p>
+    <div class="display">
+      <label for="expression">Expression</label>
+      <input id="expression" type="text" inputmode="decimal" placeholder="0" autocomplete="off" spellcheck="false" aria-describedby="message">
+      <p id="message" role="status" aria-live="polite"></p>
+    </div>
+    <div class="keys" aria-label="Calculator keys">
+      <button class="clear" data-action="clear">AC</button><button data-action="backspace" aria-label="Backspace">⌫</button><button class="operator" data-value="%">%</button><button class="operator" data-value="/" aria-label="Divide">÷</button>
+      <button data-value="7">7</button><button data-value="8">8</button><button data-value="9">9</button><button class="operator" data-value="*" aria-label="Multiply">×</button>
+      <button data-value="4">4</button><button data-value="5">5</button><button data-value="6">6</button><button class="operator" data-value="-" aria-label="Subtract">−</button>
+      <button data-value="1">1</button><button data-value="2">2</button><button data-value="3">3</button><button class="operator" data-value="+" aria-label="Add">+</button>
+      <button data-value="(">(</button><button data-value="0">0</button><button data-value=".">.</button><button class="equals" data-action="calculate">=</button>
+      <button data-value=")" aria-label="Close parenthesis">)</button>
+    </div>
+    <p class="hint">Type an expression and press Enter · % gives the remainder</p>
+  </main>
+  <script>
+    const input = document.querySelector('#expression');
+    const message = document.querySelector('#message');
+    async function calculate() {
+      message.textContent = '';
+      try {
+        const response = await fetch('/calculate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({expression: input.value})});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        input.value = String(data.result);
+      } catch (error) { message.textContent = error.message || 'Could not reach the calculator server.'; }
+    }
+    document.querySelector('.keys').addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      message.textContent = '';
+      if (button.dataset.action === 'clear') input.value = '';
+      else if (button.dataset.action === 'backspace') input.value = input.value.slice(0, -1);
+      else if (button.dataset.action === 'calculate') { calculate(); return; }
+      else input.value += button.dataset.value;
+      input.focus();
+    });
+    input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); calculate(); } else if (event.key === 'Escape') { input.value = ''; message.textContent = ''; } });
+  </script>
+</body>
+</html>
